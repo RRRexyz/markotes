@@ -1,5 +1,6 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
+  import { openMarkdownFile } from "$lib/services/fs"
 
   let name = $state("");
   let greetMsg = $state("");
@@ -32,6 +33,8 @@
     <button type="submit">Greet</button>
   </form>
   <p>{greetMsg}</p>
+
+  <button type="button" onclick={openMarkdownFile}>打开文件</button>
 </main>
 
 <style>
