@@ -1,13 +1,22 @@
 <script lang="ts">
     import { openMarkdownFile } from "$lib/services/fs";
     import MarkdownEditor from "$lib/components/MarkdownEditor.svelte";
+
+    let editor = $state<MarkdownEditor>();
+
+    async function loadMarkdownFile() {
+        const content = await openMarkdownFile();
+        if (content) {
+            editor?.setMarkdown(content);
+        }
+    }
 </script>
 
 <main class="container">
-    <button type="button" class="open" onclick={openMarkdownFile}
+    <button type="button" class="open" onclick={loadMarkdownFile}
         >打开文件</button
     >
-    <MarkdownEditor />
+    <MarkdownEditor bind:this={editor} />
 </main>
 
 <style>

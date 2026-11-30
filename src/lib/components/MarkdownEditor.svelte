@@ -9,13 +9,8 @@
     let view: EditorView;
 
     onMount(() => {
-        const state = EditorState.create({
-            doc: "# Hello Markdown\n\n这是我的编辑器。",
-            extensions: [basicSetup, markdown(), EditorView.lineWrapping],
-        });
-
         view = new EditorView({
-            state,
+            state: createState("# Hello Markdown\n\n这是我的编辑器。"),
             parent: container,
         });
 
@@ -23,6 +18,21 @@
             view.destroy();
         };
     });
+
+    function createState(content: string) {
+        return EditorState.create({
+            doc: content,
+            extensions: [basicSetup, markdown(), EditorView.lineWrapping],
+        });
+    }
+
+    export function getMarkdown(): string {
+        return view.state.doc.toString();
+    }
+
+    export function setMarkdown(content: string) {
+        view.setState(createState(content));
+    }
 </script>
 
 <div class="editor" bind:this={container}></div>
