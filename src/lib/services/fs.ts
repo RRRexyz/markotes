@@ -1,5 +1,5 @@
 import { open } from "@tauri-apps/plugin-dialog";
-import { readTextFile } from "@tauri-apps/plugin-fs";
+import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 
 export async function openMarkdownFile() {
     const path = await open({
@@ -17,5 +17,9 @@ export async function openMarkdownFile() {
     }
 
     const content = await readTextFile(path);
-    return content;
+    return { path, content };
+}
+
+export async function saveMarkdownFile(path: string, content: string) {
+    await writeTextFile(path, content);
 }

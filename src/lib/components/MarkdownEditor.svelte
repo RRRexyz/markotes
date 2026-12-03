@@ -1,38 +1,75 @@
 <script lang="ts">
-    import { onMount } from "svelte";
-    import { basicSetup } from "codemirror";
-    import { EditorState } from "@codemirror/state";
+    import { onMount, untrack } from "svelte";
     import { EditorView } from "@codemirror/view";
+    import { EditorState, Annotation } from "@codemirror/state";
+    import { basicSetup } from "codemirror";
     import { markdown } from "@codemirror/lang-markdown";
 
-    let container: HTMLDivElement;
-    let view: EditorView;
+    interface Props {
+        value: string;
+        onChange: (content: string) => void;
+    }
 
+    let { value, onChange }: Props = $props();
+
+    let container: HTMLDivElement;
+    let view = $state.raw<EditorView>();
+
+    const externalUpdate = Annotation.define<boolean>();
+
+    // 初始化 CodeMirror
     onMount(() => {
-        view = new EditorView({
-            state: createState("# Hello Markdown\n\n这是我的编辑器。"),
+        const editor = new EditorView({
+            state: EditorState.create({
+                doc: value,
+                extensions: [
+                    basicSetup,
+                    markdown(),
+                    EditorView.lineWrapping,
+
+                    // CodeMirror -> 文档状态
+                    EditorView.updateListener.of((update) => {
+                        if (
+                            update.docChanged &&
+                            !update.transactions.some((tr) =>
+                                tr.annotation(externalUpdate),
+                            )
+                        ) {
+                            onChange(update.state.doc.toString());
+                        }
+                    }),
+                ],
+            }),
             parent: container,
         });
 
-        return () => {
-            view.destroy();
-        };
+        view = editor;
+
+        return () => editor.destroy();
     });
 
-    function createState(content: string) {
-        return EditorState.create({
-            doc: content,
-            extensions: [basicSetup, markdown(), EditorView.lineWrapping],
-        });
-    }
+    // 文档状态 -> CodeMirror
+    $effect(() => {
+        const content = value;
+        const editor = view;
 
-    export function getMarkdown(): string {
-        return view.state.doc.toString();
-    }
+        if (!editor) {
+            return;
+        }
 
-    export function setMarkdown(content: string) {
-        view.setState(createState(content));
-    }
+        if (editor.state.doc.toString() !== content) {
+            untrack(() => {
+                editor.dispatch({
+                    changes: {
+                        from: 0,
+                        to: editor.state.doc.length,
+                        insert: content,
+                    },
+                    annotations: externalUpdate.of(true),
+                });
+            });
+        }
+    });
 </script>
 
 <div class="editor" bind:this={container}></div>

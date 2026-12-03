@@ -1,22 +1,17 @@
 <script lang="ts">
-    import { openMarkdownFile } from "$lib/services/fs";
+    import FileOperator from "$lib/components/FileOperator.svelte";
     import MarkdownEditor from "$lib/components/MarkdownEditor.svelte";
-
-    let editor = $state<MarkdownEditor>();
-
-    async function loadMarkdownFile() {
-        const content = await openMarkdownFile();
-        if (content) {
-            editor?.setMarkdown(content);
-        }
-    }
+    import { documentState, updateDocument } from "$lib/states/document.svelte";
 </script>
 
 <main class="container">
-    <button type="button" class="open" onclick={loadMarkdownFile}
-        >打开文件</button
-    >
-    <MarkdownEditor bind:this={editor} />
+    <FileOperator path={documentState.path} content={documentState.content} />
+    {#key documentState.revision}
+        <MarkdownEditor
+            value={documentState.content}
+            onChange={updateDocument}
+        />
+    {/key}
 </main>
 
 <style>
@@ -45,72 +40,10 @@
         /* text-align: center; */
     }
 
-    /* a {
-    font-weight: 500;
-    color: #646cff;
-    text-decoration: inherit;
-}
-
-a:hover {
-    color: #535bf2;
-}
-
-h1 {
-    text-align: center;
-} */
-
-    /* input, */
-    button {
-        border-radius: 8px;
-        border: 1px solid transparent;
-        padding: 0.6em 1.2em;
-        font-size: 1em;
-        font-weight: 500;
-        font-family: inherit;
-        color: #0f0f0f;
-        background-color: #ffffff;
-        transition: border-color 0.25s;
-        box-shadow: 0 2px 2px rgba(0, 0, 0, 0.2);
-    }
-
-    button {
-        cursor: pointer;
-    }
-
-    button:hover {
-        border-color: #396cd8;
-    }
-    button:active {
-        border-color: #396cd8;
-        background-color: #e8e8e8;
-    }
-
-    /* input, */
-    button {
-        outline: none;
-    }
-
     @media (prefers-color-scheme: dark) {
         :root {
             color: #f6f6f6;
             background-color: #2f2f2f;
         }
-
-        /* a:hover {
-        color: #24c8db;
-    }
-
-        input, */
-        button {
-            color: #ffffff;
-            background-color: #0f0f0f98;
-        }
-        button:active {
-            background-color: #0f0f0f69;
-        }
-    }
-
-    .open {
-        width: 120px;
     }
 </style>
