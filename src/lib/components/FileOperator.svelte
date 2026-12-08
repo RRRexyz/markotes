@@ -1,29 +1,64 @@
 <script lang="ts">
     import { openMarkdownFile, saveMarkdownFile } from "$lib/services/fs";
-    import { loadDocument } from "$lib/states/document.svelte";
+    import {
+        documentState,
+        isDocumentDirty,
+        loadDocument,
+    } from "$lib/states/document.svelte";
 
     interface Props {
         path: string;
         content: string;
     }
+    let { path: file_opened_path, content }: Props = $props();
 
-    let { path, content }: Props = $props();
+    let dirty = $derived(Boolean(file_opened_path) && isDocumentDirty());
+    let fileOperationPending = $state(false);
 
     async function loadMarkdown() {
-        const md = await openMarkdownFile();
-        if (md?.content) {
-            loadDocument(md.path, md.content);
+        if (fileOperationPending) {
+            return;
+        }
+
+        fileOperationPending = true;
+        try {
+            const md = await openMarkdownFile();
+            if (md !== null) {
+                loadDocument(md.path, md.content);
+            }
+        } finally {
+            fileOperationPending = false;
         }
     }
 
     async function saveMarkdown() {
-        await saveMarkdownFile(path, content);
+        if (!file_opened_path || fileOperationPending) {
+            return;
+        }
+
+        const contentToSave = content;
+        fileOperationPending = true;
+        try {
+            await saveMarkdownFile(file_opened_path, contentToSave);
+            documentState.savedContent = contentToSave;
+        } finally {
+            fileOperationPending = false;
+        }
     }
 </script>
 
 <div class="button-group">
-    <button type="button" onclick={loadMarkdown}> 打开文件 </button>
-    <button type="button" onclick={saveMarkdown}> 保存文件 </button>
+    <button type="button" onclick={loadMarkdown} disabled={fileOperationPending}>
+        打开文件
+    </button>
+    <button
+        type="button"
+        onclick={saveMarkdown}
+        disabled={!file_opened_path || fileOperationPending}
+    >
+        保存文件
+    </button>
+    <span class:dirty>{file_opened_path}{dirty ? "*" : ""}</span>
 </div>
 
 <style>
@@ -52,7 +87,6 @@
         background-color: #e8e8e8;
     }
 
-    /* input, */
     button {
         outline: none;
     }
@@ -63,11 +97,6 @@
             background-color: #2f2f2f;
         }
 
-        /* a:hover {
-        color: #24c8db;
-    }
-
-        input, */
         button {
             color: #ffffff;
             background-color: #0f0f0f98;
@@ -80,5 +109,9 @@
     .button-group {
         display: flex;
         gap: 1em;
+    }
+
+    .dirty {
+        font-style: italic;
     }
 </style>
